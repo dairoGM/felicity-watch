@@ -9,6 +9,7 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @Singleton
 class PowerHistoryRepository @Inject constructor(
@@ -17,13 +18,13 @@ class PowerHistoryRepository @Inject constructor(
     private val supabaseSyncRepository: SupabaseSyncRepository
 ) {
     fun observeLast24Hours(): Flow<List<PowerReadingEntity>> =
-        dao.observeSince(Instant.now().minus(Duration.ofHours(24)).toEpochMilli())
+        dao.observeSince(TrustedClock.now().minus(Duration.ofHours(24)).toEpochMilli())
 
     /** Para el Panel: totales de Hoy/7 días/30 días. Usa el máximo de retención
      * (ver [RETENTION_DAYS]) — hoy son 6 meses, ampliados desde 30 días para
      * que la pantalla de Factura y ahorro pueda comparar meses entre sí. */
     fun observeLastRetentionWindow(): Flow<List<PowerReadingEntity>> =
-        dao.observeSince(Instant.now().minus(Duration.ofDays(RETENTION_DAYS)).toEpochMilli())
+        dao.observeSince(TrustedClock.now().minus(Duration.ofDays(RETENTION_DAYS)).toEpochMilli())
 
     /** Para el Reporte: rango de fechas elegido por el usuario. */
     fun observeBetween(start: Instant, end: Instant): Flow<List<PowerReadingEntity>> =

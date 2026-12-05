@@ -51,6 +51,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Reporte de consumo por FRANJA HORARIA configurable (por defecto la noche,
@@ -72,7 +73,7 @@ internal fun NightConsumptionReportCard(
     onEndHourChange: (Int) -> Unit,
     colors: com.dairoroberto.felicitywatch.ui.theme.FelicitySemanticColors
 ) {
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
 
     Column {
         WindowConfigCard(
@@ -346,7 +347,7 @@ private fun WindowRow(
 
 @Composable
 private fun HourDetailRow(hour: HourlyConsumption, colors: com.dairoroberto.felicitywatch.ui.theme.FelicitySemanticColors) {
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
     val zoned = Instant.ofEpochMilli(hour.hourStartEpochMillis).atZone(zone)
     val timeFormatter = DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
 
@@ -379,7 +380,7 @@ private fun PredictionCard(
     modifier: Modifier = Modifier
 ) {
     val predictions = remember(windows) { predictByWeekday(windows) }
-    var selectedDay by remember { mutableStateOf(LocalDate.now().plusDays(1).dayOfWeek) }
+    var selectedDay by remember { mutableStateOf(LocalDate.now(TrustedClock.clock).plusDays(1).dayOfWeek) }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = colors.surface2),

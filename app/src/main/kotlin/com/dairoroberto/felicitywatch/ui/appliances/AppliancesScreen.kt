@@ -93,6 +93,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 private val TABS = listOf("Inventario", "Actividad", "Por local")
 
@@ -779,7 +780,7 @@ private fun ApplianceActivityList(
 ) {
     val colors = LocalFelicityColors.current
     val hourFormatter = remember { DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES")) }
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TrustedClock.zone() }
 
     var visibleCount by remember { mutableIntStateOf(ACTIVITY_PAGE_SIZE) }
     // Si la lista cambia (se borró un evento, llegaron lecturas nuevas), el
@@ -1008,7 +1009,7 @@ private fun EventMatchDialog(
     val candidates = remember(event, appliances) {
         appliances.filter { it.matches(magnitude) }.sortedBy { it.distanceTo(magnitude) }
     }
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TrustedClock.zone() }
     val zoned = Instant.ofEpochMilli(event.epochMillis).atZone(zone)
     val hourFormatter = remember { DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES")) }
     val ampm = if (zoned.hour < 12) "am" else "pm"

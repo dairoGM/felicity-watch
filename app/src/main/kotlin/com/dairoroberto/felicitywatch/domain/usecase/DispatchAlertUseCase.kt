@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Orquesta los 3 canales EN PARALELO (guía sección 7.4): un fallo en un
@@ -66,7 +67,7 @@ class DispatchAlertUseCase @Inject constructor(
         eventRepository.record(
             AlertEventEntity(
                 ruleType = rule.type,
-                triggeredAt = Instant.now(),
+                triggeredAt = TrustedClock.now(),
                 message = message,
                 voiceSent = voiceSent,
                 pushSent = pushSent,

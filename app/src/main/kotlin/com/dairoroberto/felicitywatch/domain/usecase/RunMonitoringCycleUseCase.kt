@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Un ciclo completo de lectura: obtiene el snapshot, actualiza el estado en
@@ -80,7 +81,7 @@ class RunMonitoringCycleUseCase @Inject constructor(
         runCatching { notifyMasterOfClientActivityUseCase.run() }
 
         val reading = felicityRepository.fetchLatestReading()
-        val now = Instant.now()
+        val now = TrustedClock.now()
         appPreferences.setLastReadingNow(now.toEpochMilli())
         stateHolder.updateReadings(
             inverter = reading.inverter,

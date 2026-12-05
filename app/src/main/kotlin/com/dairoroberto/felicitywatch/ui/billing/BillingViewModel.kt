@@ -16,6 +16,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Rango de fechas seleccionado — mismo modelo que usa el Reporte de Consumo,
  * para que "del 01/09 al 15/09" signifique exactamente lo mismo en ambas
@@ -36,7 +37,7 @@ data class BillingUiState(
     val historyIncomplete: Boolean = false
 )
 
-private fun defaultRange(zone: ZoneId = ZoneId.systemDefault()): BillingDateRange {
+private fun defaultRange(zone: ZoneId = TrustedClock.zone()): BillingDateRange {
     val today = LocalDate.now(zone)
     return BillingDateRange(YearMonth.from(today).atDay(1), today)
 }
@@ -46,7 +47,7 @@ class BillingViewModel @Inject constructor(
     powerHistoryRepository: PowerHistoryRepository
 ) : ViewModel() {
 
-    private val zone = ZoneId.systemDefault()
+    private val zone = TrustedClock.zone()
 
     private val _range = MutableStateFlow(defaultRange(zone))
     private val _filter = MutableStateFlow(BillingConsumptionFilter.TOTAL)

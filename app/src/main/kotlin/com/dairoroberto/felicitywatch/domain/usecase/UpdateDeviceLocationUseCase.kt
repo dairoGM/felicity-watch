@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Actualiza la ubicación de este dispositivo en Supabase, para la vista de
@@ -48,7 +49,7 @@ class UpdateDeviceLocationUseCase @Inject constructor(
             return
         }
 
-        val now = Instant.now()
+        val now = TrustedClock.now()
         val last = lastCaptureAt
         if (last != null && Duration.between(last, now) < MIN_INTERVAL) return
 

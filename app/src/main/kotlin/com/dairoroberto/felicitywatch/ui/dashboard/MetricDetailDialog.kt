@@ -49,6 +49,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Cual de las metricas del Panel se esta detallando. */
 enum class MetricDetail(val title: String, val unit: String) {
@@ -110,7 +111,7 @@ fun MetricDetailDialog(
     }
     var selectedTab by remember(detail) { mutableIntStateOf(0) }
     val colors = LocalFelicityColors.current
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TrustedClock.zone() }
 
     val accent = when (detail) {
         MetricDetail.PV -> colors.pvAccent
@@ -352,7 +353,7 @@ private fun InverterDetailTab(
             val formatter = remember {
                 java.time.format.DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
             }
-            val zoned = reportedAt.atZone(ZoneId.systemDefault())
+            val zoned = reportedAt.atZone(TrustedClock.zone())
             val suffix = if (zoned.hour < 12) "am" else "pm"
             Text(
                 "Dato del inversor: ${formatter.format(zoned)}$suffix",
@@ -424,7 +425,7 @@ private fun GridDetailTab(
             val formatter = remember {
                 java.time.format.DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
             }
-            val zoned = reportedAt.atZone(ZoneId.systemDefault())
+            val zoned = reportedAt.atZone(TrustedClock.zone())
             val suffix = if (zoned.hour < 12) "am" else "pm"
             Text(
                 "Dato del inversor: ${formatter.format(zoned)}$suffix",
@@ -513,7 +514,7 @@ private fun LoadDetailTab(
             val formatter = remember {
                 java.time.format.DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
             }
-            val zoned = reportedAt.atZone(ZoneId.systemDefault())
+            val zoned = reportedAt.atZone(TrustedClock.zone())
             val suffix = if (zoned.hour < 12) "am" else "pm"
             Text(
                 "Dato del inversor: ${formatter.format(zoned)}$suffix",
@@ -720,7 +721,7 @@ private fun BatteryDetailTab(
             val formatter = remember {
                 java.time.format.DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
             }
-            val zoned = reportedAt.atZone(ZoneId.systemDefault())
+            val zoned = reportedAt.atZone(TrustedClock.zone())
             val suffix = if (zoned.hour < 12) "am" else "pm"
             Text(
                 "Dato del inversor: ${formatter.format(zoned)}$suffix",

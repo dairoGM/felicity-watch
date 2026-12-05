@@ -68,6 +68,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Estimación de la factura eléctrica y del ahorro que aporta el sistema
@@ -152,7 +153,7 @@ private fun BillingRangeFilterRow(
     onCustomRange: (LocalDate, LocalDate) -> Unit
 ) {
     val colors = LocalFelicityColors.current
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
     val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale("es", "ES"))
 
     var showPeriodMenu by remember { mutableStateOf(false) }

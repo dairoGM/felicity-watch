@@ -9,6 +9,7 @@ import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 data class AlertTrigger(val rule: AlertRuleEntity, val message: String)
 
@@ -233,7 +234,7 @@ class EvaluateAlertRulesUseCase @Inject constructor() {
         val activeRules = rules.filter { it.type == AlertRuleType.PV_GENERATION_LOST && it.enabled }
         if (activeRules.isEmpty()) return emptyList()
 
-        val hour = now.atZone(ZoneId.systemDefault()).hour
+        val hour = now.atZone(TrustedClock.zone()).hour
         if (hour !in pvAlertWindowStartHour until pvAlertWindowEndHour) return emptyList()
 
         val pvWatts = reading.inverter?.pvPowerWatts ?: return emptyList()

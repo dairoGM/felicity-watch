@@ -3,6 +3,7 @@ package com.dairoroberto.felicitywatch.domain.usecase
 import com.dairoroberto.felicitywatch.data.local.PowerReadingEntity
 import java.time.Instant
 import java.time.ZoneId
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Totales de energía PV generada para Hoy / últimos 7 días / últimos 30
  * días — las tres ventanas quedan dentro de lo que el historial local
@@ -99,7 +100,7 @@ private const val MAX_GAP_SECONDS = 2 * 3_600
  * día (no una suma de lecturas, que inflaría el número).
  */
 fun computeEnergyPeriodTotals(readings: List<PowerReadingEntity>, now: Instant): EnergyPeriodTotals {
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
     val today = now.atZone(zone).toLocalDate()
 
     val dailyTotals = readings

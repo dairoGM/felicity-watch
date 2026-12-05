@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Sube el snapshot de equipos (alias/modelo/planta/país/propietario) de
@@ -30,7 +31,7 @@ class EquipmentSyncUseCase @Inject constructor(
     private var lastSyncAt: Instant? = null
 
     suspend fun run() {
-        val now = Instant.now()
+        val now = TrustedClock.now()
         val last = lastSyncAt
         if (last != null && Duration.between(last, now) < MIN_INTERVAL) return
 

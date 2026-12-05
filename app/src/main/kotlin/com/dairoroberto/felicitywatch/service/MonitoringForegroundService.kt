@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Foreground Service tipo dataSync (guía sección 6). Android mata procesos
@@ -86,7 +87,7 @@ class MonitoringForegroundService : Service() {
                 delay(TICKER_INTERVAL_MILLIS)
                 if (stateHolder.consecutiveFailures.value < MAX_CONSECUTIVE_FAILURES_BEFORE_WARNING) {
                     val secondsSinceLastReading = lastReadingAt?.let {
-                        Duration.between(it, Instant.now()).seconds
+                        Duration.between(it, TrustedClock.now()).seconds
                     }
                     val text = if (secondsSinceLastReading != null) {
                         "Vigilando el inversor · última lectura hace $secondsSinceLastReading s"
@@ -108,7 +109,7 @@ class MonitoringForegroundService : Service() {
 
         try {
             runMonitoringCycleUseCase.run()
-            lastReadingAt = Instant.now()
+            lastReadingAt = TrustedClock.now()
             updatePersistentNotification("Vigilando el inversor · última lectura hace 0 s")
         } catch (e: DeviceAccessRevokedException) {
             // No es una falla de conexión real — no debe sumar al contador
@@ -122,7 +123,7 @@ class MonitoringForegroundService : Service() {
             val failures = stateHolder.consecutiveFailures.value
             if (failures >= MAX_CONSECUTIVE_FAILURES_BEFORE_WARNING) {
                 val minutesSinceLastReading = lastReadingAt?.let {
-                    Duration.between(it, Instant.now()).toMinutes()
+                    Duration.between(it, TrustedClock.now()).toMinutes()
                 } ?: 0
                 updatePersistentNotification("Sin conexión con Felicity desde hace $minutesSinceLastReading min")
             }

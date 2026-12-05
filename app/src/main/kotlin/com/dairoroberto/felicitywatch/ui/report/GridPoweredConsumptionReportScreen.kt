@@ -44,6 +44,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.round
 import kotlin.math.roundToInt
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 private enum class ConsumptionFilter { TOTAL, GRID, BATTERY }
 
@@ -70,7 +71,7 @@ internal fun GridPoweredConsumptionCard(
     colors: com.dairoroberto.felicitywatch.ui.theme.FelicitySemanticColors
 ) {
     var filter by remember { mutableStateOf(ConsumptionFilter.TOTAL) }
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
 
     val startOfDay = dateRange.start.atStartOfDay(zone).toInstant().toEpochMilli()
     val endOfDay = dateRange.end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
@@ -321,7 +322,7 @@ private fun HourlyConsumptionRow(
     trend: Boolean?,
     colors: com.dairoroberto.felicitywatch.ui.theme.FelicitySemanticColors
 ) {
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
     val zoned = instant.atZone(zone)
     val dayFormatter = DateTimeFormatter.ofPattern("d MMM").withLocale(Locale("es", "ES"))
     val timeFormatter = DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))

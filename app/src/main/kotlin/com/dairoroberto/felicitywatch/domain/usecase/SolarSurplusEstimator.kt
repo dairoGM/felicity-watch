@@ -4,6 +4,7 @@ import com.dairoroberto.felicitywatch.data.local.PowerReadingEntity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Excedente solar de un tramo (una hora, o el día completo): cuánta energía
@@ -46,7 +47,7 @@ object SolarSurplusEstimator {
      * días del rango (mismo comportamiento que el resto de reportes "por
      * hora" de la app).
      */
-    fun hourlySurplus(readings: List<PowerReadingEntity>, zone: ZoneId = ZoneId.systemDefault()): List<Double> {
+    fun hourlySurplus(readings: List<PowerReadingEntity>, zone: ZoneId = TrustedClock.zone()): List<Double> {
         val hourly = DoubleArray(24)
         forEachSurplusInterval(readings) { current, kwh ->
             val hour = Instant.ofEpochMilli(current.timestampEpochMillis).atZone(zone).hour
@@ -58,7 +59,7 @@ object SolarSurplusEstimator {
     /** Excedente acumulado por día natural — usado para el indicador del
      * Panel ("excedente de hoy"), filtrando antes las lecturas a un solo
      * día. */
-    fun dailySurplusKwh(readings: List<PowerReadingEntity>, zone: ZoneId = ZoneId.systemDefault()): Double {
+    fun dailySurplusKwh(readings: List<PowerReadingEntity>, zone: ZoneId = TrustedClock.zone()): Double {
         var total = 0.0
         forEachSurplusInterval(readings) { _, kwh -> total += kwh }
         return total
@@ -100,5 +101,5 @@ object SolarSurplusEstimator {
 }
 
 /** Filtra lecturas al día natural de [date] en la zona horaria [zone]. */
-fun List<PowerReadingEntity>.filterToDay(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<PowerReadingEntity> =
+fun List<PowerReadingEntity>.filterToDay(date: LocalDate, zone: ZoneId = TrustedClock.zone()): List<PowerReadingEntity> =
     filter { Instant.ofEpochMilli(it.timestampEpochMillis).atZone(zone).toLocalDate() == date }

@@ -11,6 +11,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 class FelicityApiException(message: String) : Exception(message)
 class FelicityAuthException(message: String) : Exception(message)
@@ -166,7 +167,7 @@ class FelicityApiClient @Inject constructor(
     /** [dateStr] se recibe ya calculado (en vez de generarlo aquí) para que el
      * llamador pueda registrar exactamente qué se envió — clave para
      * diagnosticar sin adivinar si alguna vez llega vacío o mal formado. */
-    fun currentDateStr(): String = LocalDateTime.now().format(dateFormatter)
+    fun currentDateStr(): String = LocalDateTime.now(TrustedClock.clock).format(dateFormatter)
 
     suspend fun getDeviceSnapshot(username: String, password: String, deviceSn: String, dateStr: String): SnapshotResponse =
         requestWithRetry(username, password, { it.code }) { token ->

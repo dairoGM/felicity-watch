@@ -13,6 +13,7 @@ import com.dairoroberto.felicitywatch.domain.model.InverterReading
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 data class SystemReading(
     val inverter: InverterReading?,
@@ -78,7 +79,7 @@ class FelicityRepository @Inject constructor(
             if (inverterSerial == null && batterySerial == null) throw e
         }
 
-        val now = Instant.now()
+        val now = TrustedClock.now()
 
         // Inversor y batería se leen de forma AISLADA: si uno falla (timeout,
         // respuesta inesperada de ESE dispositivo puntual), el otro debe

@@ -44,6 +44,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @Composable
 fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
@@ -166,7 +167,7 @@ private fun HistoryEventCard(event: AlertEventEntity, onDelete: () -> Unit) {
                     Text(titleFor(event.ruleType), style = MaterialTheme.typography.titleSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            formatter.format(event.triggeredAt.atZone(ZoneId.systemDefault())),
+                            formatter.format(event.triggeredAt.atZone(TrustedClock.zone())),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textLow
                         )

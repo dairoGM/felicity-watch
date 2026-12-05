@@ -44,6 +44,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @Composable
 fun NotificationsScreen(viewModel: NotificationsViewModel = hiltViewModel()) {
@@ -182,7 +183,7 @@ private fun NotificationCard(notification: PushNotificationEntity, onDelete: () 
                     Text(notification.title, style = MaterialTheme.typography.titleSmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            formatter.format(notification.receivedAt.atZone(ZoneId.systemDefault())),
+                            formatter.format(notification.receivedAt.atZone(TrustedClock.zone())),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textLow
                         )

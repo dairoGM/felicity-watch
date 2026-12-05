@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 data class SettingsUiState(
     val fsolarUsername: String = "",
@@ -397,7 +398,7 @@ class SettingsViewModel @Inject constructor(
     private fun scheduleAutoRegenerate(code: PairingCode, regenerate: () -> Unit) {
         pairingPinExpiryJob?.cancel()
         pairingPinExpiryJob = viewModelScope.launch {
-            val delayMs = java.time.Duration.between(java.time.Instant.now(), code.expiresAt).toMillis()
+            val delayMs = java.time.Duration.between(TrustedClock.now(), code.expiresAt).toMillis()
             if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
             regenerate()
         }
@@ -469,7 +470,7 @@ class SettingsViewModel @Inject constructor(
                 _clientPairingPin.value = code
                 clientPairingPinExpiryJob?.cancel()
                 clientPairingPinExpiryJob = viewModelScope.launch {
-                    val delayMs = java.time.Duration.between(java.time.Instant.now(), code.expiresAt).toMillis()
+                    val delayMs = java.time.Duration.between(TrustedClock.now(), code.expiresAt).toMillis()
                     if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
                     generateClientPairingPin()
                 }

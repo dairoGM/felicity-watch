@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.dairoroberto.felicitywatch.data.local.CredentialsStore
 import com.dairoroberto.felicitywatch.data.repository.AlertRuleRepository
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 import com.dairoroberto.felicitywatch.domain.usecase.DeviceAccessDecision
 import com.dairoroberto.felicitywatch.domain.usecase.EvaluateDeviceApprovalUseCase
 import com.dairoroberto.felicitywatch.notification.NotificationChannels
@@ -26,6 +27,8 @@ class FelicityWatchApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // Antes que cualquier otra cosa lea la hora: carga el desfase guardado del reloj del teléfono.
+        TrustedClock.init(this)
         NotificationChannels.ensureCreated(this)
 
         // Antes esto solo se programaba en BootCompletedReceiver (solo tras

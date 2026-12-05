@@ -109,6 +109,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Alto uniforme para todos los botones de acción de esta pantalla. */
 private val ACTION_BUTTON_HEIGHT = 48.dp
@@ -377,7 +378,7 @@ private fun LazyListScope.accountTab(
                 val dateFormatter = remember {
                     java.time.format.DateTimeFormatter
                         .ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale("es", "ES"))
-                        .withZone(java.time.ZoneId.systemDefault())
+                        .withZone(TrustedClock.zone())
                 }
                 SectionCard(title = "Licencia") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1518,13 +1519,13 @@ private fun PairingCountdown(
     modifier: Modifier = Modifier
 ) {
     var remainingSeconds by remember(expiresAt) {
-        mutableStateOf(java.time.Duration.between(java.time.Instant.now(), expiresAt).seconds.coerceAtLeast(0))
+        mutableStateOf(java.time.Duration.between(TrustedClock.now(), expiresAt).seconds.coerceAtLeast(0))
     }
 
     LaunchedEffect(expiresAt) {
         while (remainingSeconds > 0) {
             kotlinx.coroutines.delay(1000)
-            remainingSeconds = java.time.Duration.between(java.time.Instant.now(), expiresAt).seconds.coerceAtLeast(0)
+            remainingSeconds = java.time.Duration.between(TrustedClock.now(), expiresAt).seconds.coerceAtLeast(0)
         }
     }
 
@@ -1701,7 +1702,7 @@ private fun ChannelTestRow(icon: ImageVector, label: String, onTest: () -> Unit)
  * dataAgeLabel() del Panel, pero con escala de días para "última actividad",
  * que puede ser mucho más vieja que un dato de inversor. */
 private fun formatLastSeen(instant: java.time.Instant): String {
-    val now = java.time.Instant.now()
+    val now = TrustedClock.now()
     val secondsAgo = java.time.Duration.between(instant, now).seconds.coerceAtLeast(0)
     return when {
         secondsAgo < 60 -> "hace ${secondsAgo}s"
@@ -1711,7 +1712,7 @@ private fun formatLastSeen(instant: java.time.Instant): String {
         secondsAgo < 604_800 -> "hace ${secondsAgo / 86_400} días"
         else -> {
             val formatter = java.time.format.DateTimeFormatter.ofPattern("d MMM").withLocale(Locale("es", "ES"))
-            formatter.format(instant.atZone(java.time.ZoneId.systemDefault()))
+            formatter.format(instant.atZone(TrustedClock.zone()))
         }
     }
 }
@@ -1917,7 +1918,7 @@ private fun LicenseRow(
 ) {
     val dateFormatter = remember {
         java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, hh:mm a", java.util.Locale("es", "ES"))
-            .withZone(java.time.ZoneId.systemDefault())
+            .withZone(TrustedClock.zone())
     }
 
     val (label, tint) = when (license.status) {

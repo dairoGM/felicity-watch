@@ -10,6 +10,7 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Aviso cuando el voltaje cae por debajo del umbral configurado.
@@ -87,7 +88,7 @@ class NotifyLowVoltageUseCase @Inject constructor(
 
         // Silencio mínimo entre avisos, para el caso de una red que oscila
         // alrededor del umbral.
-        val now = Instant.now()
+        val now = TrustedClock.now()
         val since = lastAlertAt?.let { Duration.between(it, now).toMinutes() }
         if (since != null && since < MIN_MINUTES_BETWEEN_ALERTS) return null
         lastAlertAt = now

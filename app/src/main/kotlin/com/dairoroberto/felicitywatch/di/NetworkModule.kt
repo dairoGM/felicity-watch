@@ -6,6 +6,7 @@ import com.dairoroberto.felicitywatch.data.remote.RawResponseInterceptor
 import com.dairoroberto.felicitywatch.data.remote.RawResponseRecorder
 import com.dairoroberto.felicitywatch.data.remote.SupabaseApiService
 import com.dairoroberto.felicitywatch.data.remote.SupabaseConfig
+import com.dairoroberto.felicitywatch.data.time.TrustedClockInterceptor
 import com.dairoroberto.felicitywatch.notification.CallMeBotApi
 import dagger.Module
 import dagger.Provides
@@ -59,6 +60,7 @@ object NetworkModule {
                 }
             }
             .addInterceptor(RawResponseInterceptor(recorder))
+            .addInterceptor(TrustedClockInterceptor())
 
         if (BuildConfig.DEBUG) {
             val logging = HttpLoggingInterceptor().apply {
@@ -116,6 +118,7 @@ object NetworkModule {
                     .build()
                 chain.proceed(request)
             }
+            .addInterceptor(TrustedClockInterceptor())
 
         if (BuildConfig.DEBUG) {
             val logging = HttpLoggingInterceptor().apply {

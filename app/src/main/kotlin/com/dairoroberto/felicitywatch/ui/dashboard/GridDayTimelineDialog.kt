@@ -37,6 +37,7 @@ import com.dairoroberto.felicitywatch.ui.theme.LocalFelicityColors
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Modal con la línea de tiempo de HOY: una barra horizontal de 00 a 23
@@ -52,7 +53,7 @@ fun GridDayTimelineDialog(
     onDismiss: () -> Unit
 ) {
     val colors = LocalFelicityColors.current
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TrustedClock.zone() }
 
     val todaySegments = remember(segments) {
         clipSegmentsToToday(segments, zone)
@@ -149,7 +150,7 @@ fun GridDayTimelineDialog(
 
 @Composable
 private fun GridDayTimelineBar(segments: List<GridSegment>, colors: FelicitySemanticColors) {
-    val zone = remember { ZoneId.systemDefault() }
+    val zone = remember { TrustedClock.zone() }
     val dayStart = remember(zone) { LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli() }
     val dayLengthMillis = Duration.ofDays(1).toMillis().toFloat()
     val green = colors.green

@@ -89,6 +89,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 private val ELECTRICAL_TABS = listOf("PV", "Batería", "FV/Carga/Descarga", "Corriente", "Generación", "Consumo", "Consumo nocturno", "Voltaje", "Excedente")
 
@@ -112,11 +113,11 @@ fun ReportScreen(viewModel: ReportViewModel = hiltViewModel()) {
 
     // Igual que en el Panel: "hace X" depende del reloj, no solo de los
     // datos — sin este tick, el texto de última lectura queda congelado.
-    var now by remember { mutableStateOf(Instant.now()) }
+    var now by remember { mutableStateOf(TrustedClock.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(15_000L)
-            now = Instant.now()
+            now = TrustedClock.now()
         }
     }
 
@@ -124,14 +125,14 @@ fun ReportScreen(viewModel: ReportViewModel = hiltViewModel()) {
 
     if (showStartPicker) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = dateRange.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            initialSelectedDateMillis = dateRange.start.atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli()
         )
         DatePickerDialog(
             onDismissRequest = { showStartPicker = false },
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        val newStart = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                        val newStart = Instant.ofEpochMilli(it).atZone(TrustedClock.zone()).toLocalDate()
                         viewModel.setCustomRange(newStart, dateRange.end)
                     }
                     showStartPicker = false
@@ -143,14 +144,14 @@ fun ReportScreen(viewModel: ReportViewModel = hiltViewModel()) {
 
     if (showEndPicker) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = dateRange.end.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            initialSelectedDateMillis = dateRange.end.atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli()
         )
         DatePickerDialog(
             onDismissRequest = { showEndPicker = false },
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        val newEnd = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                        val newEnd = Instant.ofEpochMilli(it).atZone(TrustedClock.zone()).toLocalDate()
                         viewModel.setCustomRange(dateRange.start, newEnd)
                     }
                     showEndPicker = false
@@ -171,10 +172,10 @@ fun ReportScreen(viewModel: ReportViewModel = hiltViewModel()) {
 
     Column(Modifier.fillMaxSize()) {
         run {
-            val isToday = dateRange.start == dateRange.end && dateRange.start == LocalDate.now()
-            val isYesterday = dateRange.start == dateRange.end && dateRange.start == LocalDate.now().minusDays(1)
-            val isLast7 = dateRange.start == LocalDate.now().minusDays(6) && dateRange.end == LocalDate.now()
-            val isLast30 = dateRange.start == LocalDate.now().minusDays(29) && dateRange.end == LocalDate.now()
+            val isToday = dateRange.start == dateRange.end && dateRange.start == LocalDate.now(TrustedClock.clock)
+            val isYesterday = dateRange.start == dateRange.end && dateRange.start == LocalDate.now(TrustedClock.clock).minusDays(1)
+            val isLast7 = dateRange.start == LocalDate.now(TrustedClock.clock).minusDays(6) && dateRange.end == LocalDate.now(TrustedClock.clock)
+            val isLast30 = dateRange.start == LocalDate.now(TrustedClock.clock).minusDays(29) && dateRange.end == LocalDate.now(TrustedClock.clock)
             val periodLabel = when {
                 isToday -> "Hoy"
                 isYesterday -> "Ayer"
@@ -366,7 +367,7 @@ private fun PvGenerationCard(
             // rango (con un solo día es el total de ese día). Si algún día no
             // trajo ese contador, se completa estimando por integración de la
             // potencia instantánea — ver dailyPvEnergyKwh.
-            val dailyEnergy = com.dairoroberto.felicitywatch.domain.usecase.dailyPvEnergyKwh(readings, ZoneId.systemDefault())
+            val dailyEnergy = com.dairoroberto.felicitywatch.domain.usecase.dailyPvEnergyKwh(readings, TrustedClock.zone())
             if (dailyEnergy.isNotEmpty()) {
                 val totalKwh = dailyEnergy.values.sumOf { it.kwh }
                 val anyEstimated = dailyEnergy.values.any { it.estimated }
@@ -396,8 +397,8 @@ private fun PvGenerationCard(
             // ~7 significativos): se resta el mínimo antes de convertir
             // para no perder resolución de tiempo entre puntos.
             val filteredReadings = readings.filter { it.pvPowerWatts != null }
-            val startOfDay = dateRange.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            val endOfDay = dateRange.end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+            val startOfDay = dateRange.start.atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli()
+            val endOfDay = dateRange.end.plusDays(1).atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli() - 1
             val points = filteredReadings
                 .map { ChartPoint((it.timestampEpochMillis - startOfDay).toFloat(), it.pvPowerWatts!!.toFloat()) }
 
@@ -449,7 +450,7 @@ private fun PvGenerationCard(
                             }
                             val time = format12Hour(
                                 tooltipTimeFormatter,
-                                Instant.ofEpochMilli(startOfDay + point.x.toLong()).atZone(ZoneId.systemDefault())
+                                Instant.ofEpochMilli(startOfDay + point.x.toLong()).atZone(TrustedClock.zone())
                             )
                             valueText to time
                         }
@@ -487,13 +488,13 @@ private fun PvGenerationCard(
                 val secondsAgo = Duration.between(lastReadingInstant, now).seconds.coerceAtLeast(0)
                 val lastReadingTimeFormatter = DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
                 Text(
-                    "Última lectura: ${format12Hour(lastReadingTimeFormatter, lastReadingInstant.atZone(ZoneId.systemDefault()))} (hace ${secondsAgo}s)",
+                    "Última lectura: ${format12Hour(lastReadingTimeFormatter, lastReadingInstant.atZone(TrustedClock.zone()))} (hace ${secondsAgo}s)",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textLow,
                     modifier = Modifier.padding(top = 10.dp)
                 )
 
-                peakGenerationWindow(filteredReadings, ZoneId.systemDefault())?.let { window ->
+                peakGenerationWindow(filteredReadings, TrustedClock.zone())?.let { window ->
                     PeakGenerationCard(window = window, colors = colors)
                 }
             }
@@ -638,7 +639,7 @@ private fun PeakGenerationCard(
  * resto de la app. Se construye un ZonedDateTime arbitrario del día actual
  * solo para poder aplicar el DateTimeFormatter sobre una hora en punto. */
 private fun formatClockHour(hour: Int, formatter: DateTimeFormatter): String {
-    val zoned = LocalDate.now().atTime(hour, 0).atZone(ZoneId.systemDefault())
+    val zoned = LocalDate.now(TrustedClock.clock).atTime(hour, 0).atZone(TrustedClock.zone())
     return formatter.format(zoned).lowercase()
 }
 
@@ -683,7 +684,7 @@ private fun VoltageReportCard(
                 )
             }
 
-            val zone = ZoneId.systemDefault()
+            val zone = TrustedClock.zone()
             // Se exige >= 1V, no solo != null: sin corriente de la calle el
             // inversor deja en la entrada AC fracciones de voltio (0,5-0,6V
             // medidos) en vez de un 0 limpio, y contarlas como lecturas
@@ -947,7 +948,7 @@ private fun SolarSurplusReportCard(
                 color = colors.textLow
             )
 
-            val zone = ZoneId.systemDefault()
+            val zone = TrustedClock.zone()
             val usableReadings = readings.filter { it.pvPowerWatts != null && it.loadPowerWatts != null }
 
             if (usableReadings.size < 2) {
@@ -1089,8 +1090,8 @@ private fun BatterySocCard(
             )
 
             val filteredReadings = readings.filter { it.socPercent != null }
-            val startOfDay = dateRange.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            val endOfDay = dateRange.end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+            val startOfDay = dateRange.start.atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli()
+            val endOfDay = dateRange.end.plusDays(1).atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli() - 1
             val points = filteredReadings
                 .map { ChartPoint((it.timestampEpochMillis - startOfDay).toFloat(), it.socPercent!!.toFloat()) }
 
@@ -1124,7 +1125,7 @@ private fun BatterySocCard(
                         tooltipLabel = { point ->
                             val time = format12Hour(
                                 tooltipTimeFormatter,
-                                Instant.ofEpochMilli(startOfDay + point.x.toLong()).atZone(ZoneId.systemDefault())
+                                Instant.ofEpochMilli(startOfDay + point.x.toLong()).atZone(TrustedClock.zone())
                             )
                             "SOC: ${point.y.toInt()} %" to time
                         }
@@ -1184,8 +1185,8 @@ private fun PvChargeDischargeCard(
             val pvReadings = readings.filter { it.pvPowerWatts != null }
             val batteryReadings = readings.filter { it.batteryPowerWatts != null }
                 .sortedBy { it.timestampEpochMillis }
-            val startOfDay = dateRange.start.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            val endOfDay = dateRange.end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+            val startOfDay = dateRange.start.atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli()
+            val endOfDay = dateRange.end.plusDays(1).atStartOfDay(TrustedClock.zone()).toInstant().toEpochMilli() - 1
 
             val pvPoints = pvReadings
                 .map { ChartPoint((it.timestampEpochMillis - startOfDay).toFloat(), it.pvPowerWatts!!.toFloat()) }
@@ -1240,7 +1241,7 @@ private fun PvChargeDischargeCard(
                         tooltipLabel = { x, values ->
                             val time = format12Hour(
                                 tooltipTimeFormatter,
-                                Instant.ofEpochMilli(startOfDay + x.toLong()).atZone(ZoneId.systemDefault())
+                                Instant.ofEpochMilli(startOfDay + x.toLong()).atZone(TrustedClock.zone())
                             )
                             val lines = values.map { (s, value) -> "${s.name}: ${value.toInt()} W" }
                             time to lines
@@ -1330,7 +1331,7 @@ private fun GridContinuousFeed(
     allReadingsInRetention: List<com.dairoroberto.felicitywatch.data.local.PowerReadingEntity>,
     targetDate: LocalDate
 ) {
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
 
     // Fecha futura elegida en el filtro de arriba: no hay (ni puede haber)
     // registros de corriente todavía, así que se oculta el feed en vez de
@@ -1876,7 +1877,7 @@ private fun DailyGenerationReportCard(
                 color = colors.textLow
             )
 
-            val zone = ZoneId.systemDefault()
+            val zone = TrustedClock.zone()
             run {
                     // Selector de mes con flechas ‹ ›
                     val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy").withLocale(Locale("es", "ES"))
@@ -2057,7 +2058,7 @@ internal fun ChartXAxis(
                 val fraction = i.toFloat() / (axisLabelCount - 1)
                 val targetX = minX + (maxX - minX) * fraction
                 val epochMillis = originEpochMillis + targetX.toLong()
-                val zoned = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
+                val zoned = Instant.ofEpochMilli(epochMillis).atZone(TrustedClock.zone())
                 Text(
                     format12Hour(hourFormatter, zoned),
                     style = MaterialTheme.typography.labelSmall,

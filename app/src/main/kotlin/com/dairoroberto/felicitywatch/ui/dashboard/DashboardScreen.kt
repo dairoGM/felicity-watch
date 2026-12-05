@@ -71,6 +71,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Jerarquía visual pensada para lo que el cliente necesita ver primero:
@@ -148,11 +149,11 @@ fun DashboardContent(
     // el tiempo transcurrido sí cambie. En DashboardScreen esto además
     // alimenta el reloj en vivo (ClockAndConnectionRow lo muestra siempre,
     // aunque el "reloj" en sí solo tiene sentido para el propio teléfono).
-    var now by remember { mutableStateOf(Instant.now()) }
+    var now by remember { mutableStateOf(TrustedClock.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(1_000L)
-            now = Instant.now()
+            now = TrustedClock.now()
         }
     }
 
@@ -317,13 +318,13 @@ private fun ClockAndConnectionRow(
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
-                    timeFormatter.format(now.atZone(ZoneId.systemDefault())),
+                    timeFormatter.format(now.atZone(TrustedClock.zone())),
                     fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 20.sp
                 )
                 Text(
-                    dateFormatter.format(now.atZone(ZoneId.systemDefault())),
+                    dateFormatter.format(now.atZone(TrustedClock.zone())),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textMid
                 )
@@ -356,7 +357,7 @@ private fun dataAgeLabel(state: DashboardUiState, now: Instant): String? {
     if (secondsAgo < 0) return null
 
     val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale("es", "ES"))
-    val time = formatter.format(reportedAt.atZone(ZoneId.systemDefault()))
+    val time = formatter.format(reportedAt.atZone(TrustedClock.zone()))
     val age = when {
         secondsAgo < 60 -> "hace ${secondsAgo}s"
         secondsAgo < 3600 -> "hace ${secondsAgo / 60}min"
@@ -367,7 +368,7 @@ private fun dataAgeLabel(state: DashboardUiState, now: Instant): String? {
 
 private fun readingTimestampLabel(instant: Instant, now: Instant): String {
     val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale("es", "ES"))
-    val time = formatter.format(instant.atZone(ZoneId.systemDefault()))
+    val time = formatter.format(instant.atZone(TrustedClock.zone()))
     val secondsAgo = Duration.between(instant, now).seconds.coerceAtLeast(0)
     return "$time (hace ${secondsAgo}s)"
 }
@@ -442,7 +443,7 @@ private val RING_STROKE = 3.dp
 /** Hora exacta de la última lectura, con segundos. */
 private fun exactReadingTime(instant: Instant): String {
     val formatter = DateTimeFormatter.ofPattern("hh:mm:ss a").withLocale(Locale("es", "ES"))
-    return formatter.format(instant.atZone(ZoneId.systemDefault()))
+    return formatter.format(instant.atZone(TrustedClock.zone()))
 }
 
 /**
@@ -621,7 +622,7 @@ private fun gridSinceLabel(
     if (unknown || lastSegment == null || lastSegment.online != online) {
         return "Todavía no se confirmó ningún cambio"
     }
-    val zoned = Instant.ofEpochMilli(lastSegment.startEpochMillis).atZone(ZoneId.systemDefault())
+    val zoned = Instant.ofEpochMilli(lastSegment.startEpochMillis).atZone(TrustedClock.zone())
     val hourFormatter = DateTimeFormatter.ofPattern("hh:mm").withLocale(Locale("es", "ES"))
     val suffix = if (zoned.hour < 12) "am" else "pm"
     return "Desde las ${hourFormatter.format(zoned)}$suffix"
@@ -650,7 +651,7 @@ private fun MetricsRow(
         // diferencia de antes, que vivía en el card de Excedente Solar y
         // lo hacía más alto que el de Autonomía.
         val todaySurplusKwh = remember(state.allReadingsInRetention) {
-            val zone = ZoneId.systemDefault()
+            val zone = TrustedClock.zone()
             val today = java.time.LocalDate.now(zone)
             val todayReadings = state.allReadingsInRetention.filterToDay(today, zone)
             com.dairoroberto.felicitywatch.domain.usecase.SolarSurplusEstimator
@@ -1171,7 +1172,7 @@ private fun MetricCard(
     unit: String,
     errorReason: String? = null,
     lastReadingAt: Instant? = null,
-    now: Instant = Instant.now(),
+    now: Instant = TrustedClock.now(),
     /** true = cargando (PV > consumo), false = descargando, null = sin dato
      * suficiente para saberlo (no se muestra ninguna flecha). */
     chargingIndicator: Boolean? = null,
@@ -1319,7 +1320,7 @@ private fun ChannelsRow(state: DashboardUiState) {
 
     fun timeFor(sent: Boolean): String {
         if (event == null || !sent) return "—"
-        return timeFormatter.format(event.triggeredAt.atZone(ZoneId.systemDefault()))
+        return timeFormatter.format(event.triggeredAt.atZone(TrustedClock.zone()))
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1455,7 +1456,7 @@ private fun todaySeries(
     state: DashboardUiState,
     selector: (com.dairoroberto.felicitywatch.data.local.PowerReadingEntity) -> Int?
 ): List<Float> {
-    val zone = ZoneId.systemDefault()
+    val zone = TrustedClock.zone()
     val today = java.time.LocalDate.now(zone)
     val values = state.allReadingsInRetention
         .asSequence()

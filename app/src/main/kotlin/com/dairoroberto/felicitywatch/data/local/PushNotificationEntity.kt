@@ -4,13 +4,14 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.dairoroberto.felicitywatch.domain.model.AlertRuleType
 import java.time.Instant
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @Entity(tableName = "push_notifications")
 data class PushNotificationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val body: String,
-    val receivedAt: Instant = Instant.now(),
+    val receivedAt: Instant = TrustedClock.now(),
     /** Tipo real de la regla que disparó este push — null para pushes de
      * pruebas manuales ("Probar" en Ajustes) o notificaciones guardadas
      * antes de este campo. Reemplaza la heurística de detectar "vuelto la

@@ -8,6 +8,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Puerto directo del helper `_first()` de coordinator.py (felicityAPI):
@@ -53,10 +54,14 @@ object FelicitySnapshotMapper {
     private fun firstKilowattsAsWatts(data: JsonObject, vararg keys: String): Int? =
         firstNonBlank(data, *keys)?.toDoubleOrNull()?.let { Math.round(it * 1000).toInt() }
 
+    /** "dataTimeStr" viene en hora local de la PLANTA ("timeZone": "UTC-05:00"),
+     * no del teléfono: leerla con la zona del teléfono la corría si este tenía
+     * otra zona configurada. Sin "timeZone" se usa la zona que muestra la app. */
     private fun deviceReportedAt(data: JsonObject): Instant? {
         val raw = firstNonBlank(data, "dataTimeStr") ?: return null
+        val zone = FelicityTimeZone.parse(firstNonBlank(data, "timeZone")) ?: TrustedClock.zone()
         return try {
-            LocalDateTime.parse(raw, DEVICE_TIME_FORMATTER).atZone(ZoneId.systemDefault()).toInstant()
+            LocalDateTime.parse(raw, DEVICE_TIME_FORMATTER).atZone(zone).toInstant()
         } catch (e: DateTimeParseException) {
             null
         }

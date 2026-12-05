@@ -57,6 +57,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @Composable
 fun EventsScreen(
@@ -170,7 +171,7 @@ private fun EventsList(result: SystemEventsRepository.EventsResult, onOpenEvent:
 @Composable
 private fun SummaryCard(events: List<SystemEvent>) {
     val colors = LocalFelicityColors.current
-    val weekAgo = Instant.now().minus(Duration.ofDays(7))
+    val weekAgo = TrustedClock.now().minus(Duration.ofDays(7))
     val recent = events.filter { it.start >= weekAgo }
     val outages = recent.count { it.causedOutage }
     val warnings = recent.count { !it.causedOutage && it.severity == EventSeverity.WARNING }

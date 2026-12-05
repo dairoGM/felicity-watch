@@ -20,6 +20,7 @@ import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @Singleton
 class ApplianceRepository @Inject constructor(
@@ -56,7 +57,7 @@ class ApplianceRepository @Inject constructor(
          * bitacora muestre el equipo que dijo el usuario y no el que propone
          * la heuristica de consumo. */
         eventEpochMillis: Long,
-        nowEpochMillis: Long = Instant.now().toEpochMilli()
+        nowEpochMillis: Long = TrustedClock.now().toEpochMilli()
     ): Int {
         val confirmed = dao.getById(applianceId) ?: return 0
 
@@ -167,7 +168,7 @@ class ApplianceRepository @Inject constructor(
         val appliances = dao.getAll()
         val backup = ApplianceBackup(
             backupId = UUID.randomUUID().toString(),
-            exportedAtEpochMillis = Instant.now().toEpochMilli(),
+            exportedAtEpochMillis = TrustedClock.now().toEpochMilli(),
             appliances = appliances.map { it.toBackup() }
         )
         return gson.toJson(backup)
@@ -228,7 +229,7 @@ class ApplianceRepository @Inject constructor(
         importedBackupDao.insert(
             ImportedBackupEntity(
                 backupId = backup.backupId,
-                importedAtEpochMillis = Instant.now().toEpochMilli(),
+                importedAtEpochMillis = TrustedClock.now().toEpochMilli(),
                 applianceCount = toInsert.size
             )
         )
@@ -258,7 +259,7 @@ class ApplianceRepository @Inject constructor(
      * de descarte más viejos ya no filtran nada. Se podan para no acumular
      * filas indefinidamente. */
     private suspend fun pruneOldDismissals() {
-        val cutoff = Instant.now().minus(Duration.ofHours(DISMISSAL_RETENTION_HOURS)).toEpochMilli()
+        val cutoff = TrustedClock.now().minus(Duration.ofHours(DISMISSAL_RETENTION_HOURS)).toEpochMilli()
         dismissedDao.deleteOlderThan(cutoff)
     }
 

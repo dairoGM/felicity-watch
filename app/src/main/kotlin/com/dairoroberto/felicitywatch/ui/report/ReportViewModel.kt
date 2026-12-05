@@ -20,6 +20,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 data class DateRange(val start: LocalDate, val end: LocalDate)
 
@@ -61,14 +62,14 @@ class ReportViewModel @Inject constructor(
     val liveGridState: StateFlow<GridState> = stateHolder.liveGridState
     val lastGridChangeAt: StateFlow<Instant?> = stateHolder.lastGridChangeAt
 
-    private val today = LocalDate.now()
+    private val today = LocalDate.now(TrustedClock.clock)
 
     private val _dateRange = MutableStateFlow(DateRange(today, today))
     val dateRange: StateFlow<DateRange> = _dateRange
 
     val readings: StateFlow<List<PowerReadingEntity>> = _dateRange
         .flatMapLatest { range ->
-            val zone = ZoneId.systemDefault()
+            val zone = TrustedClock.zone()
             val start = range.start.atStartOfDay(zone).toInstant()
             val end = range.end.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)
             repository.observeBetween(start, end)
@@ -114,5 +115,5 @@ class ReportViewModel @Inject constructor(
     }
 
     fun epochMillisToLocalDate(epochMillis: Long): LocalDate =
-        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        Instant.ofEpochMilli(epochMillis).atZone(TrustedClock.zone()).toLocalDate()
 }

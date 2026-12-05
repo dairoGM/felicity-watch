@@ -2,6 +2,7 @@ package com.dairoroberto.felicitywatch.domain.model
 
 import java.time.Duration
 import java.time.Instant
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Máximo de rechazos seguidos antes de que el cliente quede bloqueado. Al
  * tercero solo el master puede devolverle el acceso. */
@@ -72,7 +73,7 @@ data class LicenseState(
     }
 
     /** Días completos que faltan para que venza el free (0 si ya venció). */
-    fun freeDaysRemaining(freePeriodDays: Int, now: Instant = Instant.now()): Int {
+    fun freeDaysRemaining(freePeriodDays: Int, now: Instant = TrustedClock.now()): Int {
         val expiry = freeExpiresAt(freePeriodDays) ?: return 0
         val remaining = Duration.between(now, expiry)
         if (remaining.isNegative || remaining.isZero) return 0
@@ -81,7 +82,7 @@ data class LicenseState(
         return Math.ceil(remaining.toMinutes() / (60.0 * 24.0)).toInt()
     }
 
-    fun isFreeExpired(freePeriodDays: Int, now: Instant = Instant.now()): Boolean {
+    fun isFreeExpired(freePeriodDays: Int, now: Instant = TrustedClock.now()): Boolean {
         val expiry = freeExpiresAt(freePeriodDays) ?: return false
         return !now.isBefore(expiry)
     }
@@ -102,7 +103,7 @@ data class LicenseState(
      * con escribir cualquier ID inventado para seguir usando la app
      * indefinidamente mientras nadie revisa.
      */
-    fun allowsAccess(freePeriodDays: Int, now: Instant = Instant.now()): Boolean =
+    fun allowsAccess(freePeriodDays: Int, now: Instant = TrustedClock.now()): Boolean =
         when (status) {
             LicenseStatus.APPROVED -> true
             LicenseStatus.FREE -> !isFreeExpired(freePeriodDays, now)
@@ -114,6 +115,6 @@ data class LicenseState(
      * Si corresponde pedirle el ID de la transferencia: se le acabó el periodo
      * free y todavía no hay una transferencia esperando decisión.
      */
-    fun shouldRequestTransfer(freePeriodDays: Int, now: Instant = Instant.now()): Boolean =
+    fun shouldRequestTransfer(freePeriodDays: Int, now: Instant = TrustedClock.now()): Boolean =
         status == LicenseStatus.FREE && isFreeExpired(freePeriodDays, now)
 }

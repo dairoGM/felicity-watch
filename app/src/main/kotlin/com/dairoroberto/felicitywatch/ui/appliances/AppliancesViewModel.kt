@@ -21,6 +21,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 import java.time.Instant
 import javax.inject.Inject
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 @HiltViewModel
 class AppliancesViewModel @Inject constructor(
@@ -120,7 +121,7 @@ class AppliancesViewModel @Inject constructor(
      * fin del periodo para que los equipos que siguen encendidos cuenten su
      * tiempo en curso, en vez de aportar cero. */
     val roomStats: StateFlow<List<RoomConsumption>> = combine(events, appliances) { e, a ->
-        RoomConsumptionStats.compute(e, a, Instant.now().toEpochMilli())
+        RoomConsumptionStats.compute(e, a, TrustedClock.now().toEpochMilli())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** Borra el consumo aprendido de un equipo; queda solo lo declarado. */

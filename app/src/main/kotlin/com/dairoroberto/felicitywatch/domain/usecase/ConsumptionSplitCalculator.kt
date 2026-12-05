@@ -4,6 +4,7 @@ import com.dairoroberto.felicitywatch.data.local.PowerReadingEntity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Consumo con/sin corriente de red dentro de un tramo (hora, día, o el periodo completo). */
 data class ConsumptionSplit(val gridKwh: Double, val batteryKwh: Double) {
@@ -48,7 +49,7 @@ object ConsumptionSplitCalculator {
     /** Consumo con/sin corriente por día natural. */
     fun splitByDay(
         readings: List<PowerReadingEntity>,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = TrustedClock.zone()
     ): Map<LocalDate, ConsumptionSplit> {
         val gridByDay = mutableMapOf<LocalDate, Double>()
         val batteryByDay = mutableMapOf<LocalDate, Double>()
@@ -71,7 +72,7 @@ object ConsumptionSplitCalculator {
     /** Consumo con/sin corriente por slot de hora natural (epoch-millis del inicio de cada hora). */
     fun splitByHour(
         readings: List<PowerReadingEntity>,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = TrustedClock.zone()
     ): Map<Long, ConsumptionSplit> {
         fun slotStart(epochMillis: Long): Long =
             Instant.ofEpochMilli(epochMillis).atZone(zone).withMinute(0).withSecond(0).withNano(0).toInstant().toEpochMilli()

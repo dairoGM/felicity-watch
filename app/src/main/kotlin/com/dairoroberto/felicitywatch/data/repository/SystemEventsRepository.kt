@@ -28,6 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /**
  * Eventos del sistema: alarmas de Felicity (inversor y batería) más los
@@ -63,7 +64,7 @@ class SystemEventsRepository @Inject constructor(
 
         // El rango se pide en hora de la planta; mientras no se conoce su zona,
         // un día de margen a cada lado cubre cualquier diferencia horaria.
-        val now = Instant.now()
+        val now = TrustedClock.now()
         val left = LocalDateTime.ofInstant(now.minus(Duration.ofDays(days + 1)), ZoneOffset.UTC)
         val right = LocalDateTime.ofInstant(now.plus(Duration.ofDays(1)), ZoneOffset.UTC)
 
@@ -74,7 +75,7 @@ class SystemEventsRepository @Inject constructor(
 
         val zone = (inverterItems + batteryItems).firstNotNullOfOrNull { FelicityTimeZone.parse(it.string("timeZone") ?: it.string("deviceTimeZone")) }
             ?: lastResult?.zone
-            ?: ZoneId.systemDefault()
+            ?: TrustedClock.zone()
 
         val cutoff = now.minus(Duration.ofDays(days))
         val alarms = inverterItems.mapNotNull { toAlarm(it, AlarmSource.INVERTER, inverterSn.orEmpty(), zone) } +

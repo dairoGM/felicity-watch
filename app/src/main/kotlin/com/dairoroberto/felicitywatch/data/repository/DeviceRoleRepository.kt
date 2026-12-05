@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Resultado de intentar marcar este dispositivo como master. */
 sealed class ClaimMasterResult {
@@ -87,7 +88,7 @@ class DeviceRoleRepository @Inject constructor(
                 AccountDeviceApprovalDto(
                     deviceId = deviceId,
                     role = "master",
-                    approvedAt = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+                    approvedAt = DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now())
                 )
             )
         )
@@ -127,7 +128,7 @@ class DeviceRoleRepository @Inject constructor(
     suspend fun createPairingPin(targetPlatform: String): PairingCode {
         val deviceId = appPreferences.supabaseDeviceId()
         val pin = Random.nextInt(0, 1_000_000).toString().padStart(6, '0')
-        val expiresAt = Instant.now().plusSeconds(PAIRING_TTL_SECONDS)
+        val expiresAt = TrustedClock.now().plusSeconds(PAIRING_TTL_SECONDS)
 
         val response = api.createDesktopPairing(
             prefer = "return=minimal",
@@ -161,7 +162,7 @@ class DeviceRoleRepository @Inject constructor(
         val row = response.body()?.firstOrNull() ?: return false
 
         val expiresAt = (row["expires_at"] as? String)?.let(Instant::parse) ?: return false
-        if (expiresAt.isBefore(Instant.now())) return false
+        if (expiresAt.isBefore(TrustedClock.now())) return false
 
         api.markPairingUsed(
             pinFilter = "eq.$pin",
@@ -177,7 +178,7 @@ class DeviceRoleRepository @Inject constructor(
                 AccountDeviceApprovalDto(
                     deviceId = deviceId,
                     role = "client",
-                    approvedAt = DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+                    approvedAt = DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now())
                 )
             )
         )
@@ -265,7 +266,7 @@ class DeviceRoleRepository @Inject constructor(
                 prefer = "return=minimal",
                 updates = mapOf(
                     "license_status" to LicenseStatus.FREE.wireValue,
-                    "free_started_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+                    "free_started_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now())
                 )
             )
             // Un 400 aquí casi siempre significa que 001_licensing.sql no está
@@ -360,7 +361,7 @@ class DeviceRoleRepository @Inject constructor(
         val response = api.updateAccountSettings(
             updates = mapOf(
                 "free_period_days" to days.coerceIn(0, 365),
-                "updated_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+                "updated_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now())
             )
         )
         return response.isSuccessful
@@ -394,7 +395,7 @@ class DeviceRoleRepository @Inject constructor(
             updates = mapOf(
                 "license_status" to LicenseStatus.PENDING.wireValue,
                 "transfer_reference" to reference.trim(),
-                "transfer_submitted_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now()),
+                "transfer_submitted_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now()),
                 // Se limpia la decisión anterior: lo que hay ahora es una
                 // transferencia nueva esperando, no el rechazo de la pasada.
                 "license_decided_at" to null,
@@ -411,7 +412,7 @@ class DeviceRoleRepository @Inject constructor(
             prefer = "return=minimal",
             updates = mapOf(
                 "license_status" to LicenseStatus.APPROVED.wireValue,
-                "license_decided_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now()),
+                "license_decided_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now()),
                 "license_reject_reason" to null,
                 // El contador mide rechazos SEGUIDOS: una aprobación cierra el
                 // ciclo, así que un rechazo futuro vuelve a empezar de 1.
@@ -439,7 +440,7 @@ class DeviceRoleRepository @Inject constructor(
             updates = mapOf(
                 "license_status" to
                     (if (blocked) LicenseStatus.BLOCKED else LicenseStatus.REJECTED).wireValue,
-                "license_decided_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now()),
+                "license_decided_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now()),
                 "license_reject_reason" to reason?.trim()?.ifBlank { null },
                 "rejected_attempts" to attempts,
                 // El comprobante rechazado se descarta: el próximo ciclo
@@ -470,7 +471,7 @@ class DeviceRoleRepository @Inject constructor(
             prefer = "return=minimal",
             updates = mapOf(
                 "license_status" to LicenseStatus.FREE.wireValue,
-                "free_started_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+                "free_started_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now())
             )
         )
         return response.isSuccessful
@@ -491,7 +492,7 @@ class DeviceRoleRepository @Inject constructor(
                 "license_status" to LicenseStatus.NONE.wireValue,
                 "rejected_attempts" to 0,
                 "license_reject_reason" to null,
-                "license_decided_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now()),
+                "license_decided_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now()),
                 "transfer_reference" to null,
                 "transfer_submitted_at" to null
             )
@@ -530,7 +531,7 @@ class DeviceRoleRepository @Inject constructor(
             api.updateAccountDevice(
                 deviceIdFilter = "eq.$deviceId",
                 prefer = "return=minimal",
-                updates = mapOf("last_seen_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now()))
+                updates = mapOf("last_seen_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now()))
             )
         } catch (e: Exception) {
             // Best-effort: no debe afectar el ciclo de monitoreo.
@@ -557,7 +558,7 @@ class DeviceRoleRepository @Inject constructor(
                 updates = mapOf(
                     "latitude" to latitude,
                     "longitude" to longitude,
-                    "location_updated_at" to DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+                    "location_updated_at" to DateTimeFormatter.ISO_INSTANT.format(TrustedClock.now())
                 )
             )
             if (response.isSuccessful) {

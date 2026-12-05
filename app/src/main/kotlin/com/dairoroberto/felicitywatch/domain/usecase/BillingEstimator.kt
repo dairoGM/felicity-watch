@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import com.dairoroberto.felicitywatch.data.time.TrustedClock
 
 /** Consumo y costo de un día, separado por si había corriente de red o no. */
 data class DailyBilling(
@@ -73,7 +74,7 @@ object BillingEstimator {
     fun estimate(
         readings: List<PowerReadingEntity>,
         period: String,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = TrustedClock.zone()
     ): BillingEstimate {
         val daily = ConsumptionSplitCalculator.splitByDay(readings, zone)
             .toSortedMap()
@@ -102,7 +103,7 @@ object BillingEstimator {
         readings: List<PowerReadingEntity>,
         start: LocalDate,
         end: LocalDate,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = TrustedClock.zone()
     ): List<PowerReadingEntity> {
         val from = if (start <= end) start else end
         val to = if (start <= end) end else start
@@ -114,7 +115,7 @@ object BillingEstimator {
     /** Primer día con lecturas en el historial, o null si está vacío. */
     fun earliestDate(
         readings: List<PowerReadingEntity>,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = TrustedClock.zone()
     ): LocalDate? = readings.minOfOrNull { Instant.ofEpochMilli(it.timestampEpochMillis).atZone(zone).toLocalDate() }
 
     /**
@@ -129,7 +130,7 @@ object BillingEstimator {
         estimate: BillingEstimate,
         rangeStart: LocalDate,
         rangeEnd: LocalDate,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = LocalDate.now(TrustedClock.clock)
     ): Double? {
         val month = YearMonth.from(today)
         if (rangeEnd != today) return null
