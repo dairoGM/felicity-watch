@@ -36,6 +36,12 @@ for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 set DEFAULT_JVM_OPTS=-Dfile.encoding=UTF-8 "-Xmx64m" "-Xms64m"
 
+@rem Felicity Watch: dl.google.com responde 404 por IPv4 desde la red de la
+@rem instalacion (bloqueo regional) y 200 por IPv6. preferIPv6Addresses solo
+@rem surte efecto si la JVM lo recibe al arrancar, asi que va en
+@rem JAVA_TOOL_OPTIONS (lo hereda el daemon). Mantener al actualizar el wrapper.
+echo.%JAVA_TOOL_OPTIONS% | findstr /C:"preferIPv6Addresses" >NUL || set "JAVA_TOOL_OPTIONS=%JAVA_TOOL_OPTIONS% -Djava.net.preferIPv6Addresses=true"
+
 @rem Find java.exe
 if defined JAVA_HOME goto findJavaFromJavaHome
 

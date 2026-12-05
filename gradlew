@@ -202,6 +202,17 @@ fi
 # Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 DEFAULT_JVM_OPTS='-Dfile.encoding=UTF-8 "-Xmx64m" "-Xms64m"'
 
+# Felicity Watch: dl.google.com responde 404 por IPv4 desde la red de la
+# instalación (bloqueo regional) y 200 por IPv6. preferIPv6Addresses solo
+# surte efecto si la JVM lo recibe al arrancar: puesto en org.gradle.jvmargs,
+# Gradle lo aplica cuando el daemon ya está corriendo y no sirve. Por eso va
+# en JAVA_TOOL_OPTIONS, que hereda el daemon. Mantener al actualizar el wrapper.
+case " ${JAVA_TOOL_OPTIONS-} " in
+    *" -Djava.net.preferIPv6Addresses=true "*) ;;
+    *) JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Djava.net.preferIPv6Addresses=true" ;;
+esac
+export JAVA_TOOL_OPTIONS
+
 # Collect all arguments for the java command:
 #   * DEFAULT_JVM_OPTS, JAVA_OPTS, JAVA_OPTS, and optsEnvironmentVar are not allowed to contain shell fragments,
 #     and any embedded shellness will be escaped.
