@@ -361,6 +361,37 @@ private fun PvGenerationCard(
                 color = colors.textLow
             )
 
+            // Total generado en el periodo del filtro de fecha: suma del
+            // último contador "energía del día" de cada fecha dentro del
+            // rango (con un solo día es el total de ese día). Si algún día no
+            // trajo ese contador, se completa estimando por integración de la
+            // potencia instantánea — ver dailyPvEnergyKwh.
+            val dailyEnergy = com.dairoroberto.felicitywatch.domain.usecase.dailyPvEnergyKwh(readings, ZoneId.systemDefault())
+            if (dailyEnergy.isNotEmpty()) {
+                val totalKwh = dailyEnergy.values.sumOf { it.kwh }
+                val anyEstimated = dailyEnergy.values.any { it.estimated }
+                GenerationStatTile(
+                    label = if (dailyEnergy.size == 1) "Total generado en el día" else "Total generado (${dailyEnergy.size} días)",
+                    value = String.format(Locale("es", "ES"), "%.1f", totalKwh),
+                    unit = "kWh",
+                    color = colors.accent,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                )
+                // El contador del inversor no vino para algún día del rango
+                // (pasa en algunos snapshots, ver dailyPvEnergyKwh): ese total
+                // se completó integrando la potencia, así que se avisa en vez
+                // de presentarlo como si fuera el mismo dato exacto del equipo.
+                if (anyEstimated) {
+                    Text(
+                        "Incluye días estimados a partir de la potencia registrada " +
+                            "(el inversor no reportó su contador de energía esos días).",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textLow,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+
             // epoch millis no cabe con precisión en Float (13 dígitos vs
             // ~7 significativos): se resta el mínimo antes de convertir
             // para no perder resolución de tiempo entre puntos.
