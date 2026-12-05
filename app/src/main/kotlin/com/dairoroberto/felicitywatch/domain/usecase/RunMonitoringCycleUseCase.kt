@@ -93,9 +93,7 @@ class RunMonitoringCycleUseCase @Inject constructor(
         )
         val pvPowerWatts = reading.inverter?.pvPowerWatts
         val loadPowerWatts = reading.inverter?.loadPowerWatts
-        val batteryPowerWatts = if (pvPowerWatts != null && loadPowerWatts != null) {
-            pvPowerWatts - loadPowerWatts
-        } else null
+        val batteryPowerWatts = batteryPowerWattsOf(reading)
         powerHistoryRepository.record(
             pvPowerWatts = pvPowerWatts,
             gridPowerWatts = reading.inverter?.gridPowerWatts,
@@ -181,4 +179,31 @@ class RunMonitoringCycleUseCase @Inject constructor(
 
         return reading
     }
+}
+
+/**
+ * Potencia de la batería con signo (positiva = cargando, negativa =
+ * descargando), en orden de confianza:
+ * 1. Voltaje × corriente de la batería (`battCurr` trae signo, verificado
+ *    en el historial real: +30A cargando desde la red, -10A descargando).
+ * 2. `bmsPower` del BMS (solo se ha visto positivo; no está confirmado
+ *    que traiga signo al descargar, por eso va después).
+ * 3. Balance FV + red − carga, solo si la batería no reporta nada.
+ *
+ * Antes se calculaba siempre como FV − carga, que ignora la red: de noche
+ * con red, cargando a +30A, guardaba la carga en negativo como si la
+ * batería se estuviera descargando, y el Reporte dibujaba descargas que
+ * nunca ocurrieron.
+ */
+internal fun batteryPowerWattsOf(reading: SystemReading): Int? {
+    val battery = reading.battery
+    val voltage = battery?.voltage
+    val current = battery?.current
+    if (voltage != null && current != null) return Math.round(voltage * current).toInt()
+    battery?.powerWatts?.let { return Math.round(it).toInt() }
+
+    val inverter = reading.inverter ?: return null
+    val pv = inverter.pvPowerWatts ?: return null
+    val load = inverter.loadPowerWatts ?: return null
+    return pv + (inverter.gridPowerWatts ?: 0) - load
 }
