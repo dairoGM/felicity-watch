@@ -1,6 +1,9 @@
 package com.dairoroberto.felicitywatch.data.remote
 
 import com.dairoroberto.felicitywatch.data.remote.dto.DeviceListResponse
+import com.dairoroberto.felicitywatch.data.remote.dto.FelicityListResponse
+import com.dairoroberto.felicitywatch.data.remote.dto.StorageHistoryRequest
+import com.dairoroberto.felicitywatch.data.remote.dto.WarningListRequest
 import com.dairoroberto.felicitywatch.data.remote.dto.LoginResponse
 import com.dairoroberto.felicitywatch.data.remote.dto.SnapshotResponse
 import retrofit2.Response
@@ -47,6 +50,22 @@ interface FelicityApiService {
         @Header("lang") lang: String,
         @Header("source") source: String
     ): Response<DeviceListResponse>
+
+    @POST("device/device_warring_list")
+    suspend fun listWarnings(
+        @Header("Authorization") token: String,
+        @Body body: WarningListRequest,
+        @Header("lang") lang: String,
+        @Header("source") source: String
+    ): Response<FelicityListResponse>
+
+    @POST("storageRealtimeData/list_storageRealtimeData_new")
+    suspend fun listStorageHistory(
+        @Header("Authorization") token: String,
+        @Body body: StorageHistoryRequest,
+        @Header("lang") lang: String,
+        @Header("source") source: String
+    ): Response<FelicityListResponse>
 
     @POST("device/get_device_snapshot")
     suspend fun getDeviceSnapshot(

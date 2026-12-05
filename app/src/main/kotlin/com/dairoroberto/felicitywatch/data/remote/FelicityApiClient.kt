@@ -1,6 +1,9 @@
 package com.dairoroberto.felicitywatch.data.remote
 
 import com.dairoroberto.felicitywatch.data.remote.dto.DeviceListResponse
+import com.dairoroberto.felicitywatch.data.remote.dto.FelicityListResponse
+import com.dairoroberto.felicitywatch.data.remote.dto.StorageHistoryRequest
+import com.dairoroberto.felicitywatch.data.remote.dto.WarningListRequest
 import com.dairoroberto.felicitywatch.data.remote.dto.SnapshotResponse
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -173,6 +176,19 @@ class FelicityApiClient @Inject constructor(
                 lang = "de_DE",
                 source = "WEB"
             )
+        }
+
+    /** "es_ES" no traduce los textos (siguen en inglés, verificado), pero
+     * sí devuelve el nombre interno estable (W_BAT_OpenCircuit…) que usa
+     * AlarmCatalog; "de_DE" lo reemplaza por un texto en alemán. */
+    suspend fun listWarnings(username: String, password: String, request: WarningListRequest): FelicityListResponse =
+        requestWithRetry(username, password, { it.code }) { token ->
+            service.listWarnings(token, request, "es_ES", "WEB")
+        }
+
+    suspend fun listStorageHistory(username: String, password: String, request: StorageHistoryRequest): FelicityListResponse =
+        requestWithRetry(username, password, { it.code }) { token ->
+            service.listStorageHistory(token, request, "es_ES", "WEB")
         }
 
     fun invalidateSession() {

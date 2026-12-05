@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.SpaceDashboard
@@ -50,6 +51,9 @@ import com.dairoroberto.felicitywatch.ui.clients.ClientDetailScreen
 import com.dairoroberto.felicitywatch.ui.clients.ClientsScreen
 import com.dairoroberto.felicitywatch.ui.dashboard.DashboardScreen
 import com.dairoroberto.felicitywatch.ui.devices.DevicesScreen
+import com.dairoroberto.felicitywatch.ui.events.EventDetailScreen
+import com.dairoroberto.felicitywatch.ui.events.EventDetailViewModel
+import com.dairoroberto.felicitywatch.ui.events.EventsScreen
 import com.dairoroberto.felicitywatch.ui.more.MoreMenuItem
 import com.dairoroberto.felicitywatch.ui.more.MoreScreen
 import com.dairoroberto.felicitywatch.ui.onboarding.OnboardingScreen
@@ -79,6 +83,10 @@ private sealed class MoreDestination(val route: String) {
     data object Billing : MoreDestination("billing")
     data object Settings : MoreDestination("settings")
     data object Clients : MoreDestination("clients")
+    data object Events : MoreDestination("events")
+    data object EventDetail : MoreDestination("eventDetail/{eventId}") {
+        fun buildRoute(eventId: String): String = "eventDetail/" + URLEncoder.encode(eventId, "UTF-8")
+    }
     // displayName va codificado en la URL de la ruta y puede ser null (sin
     // nombre asignado aún) — "null" literal como sentinel, decodificado de
     // vuelta a null en el composable de destino.
@@ -210,7 +218,9 @@ fun FelicityWatchNavHost(
                     MoreDestination.Calculator.route,
                     MoreDestination.Appliances.route,
                     MoreDestination.Billing.route,
-                    MoreDestination.Settings.route
+                    MoreDestination.Settings.route,
+                    MoreDestination.Events.route,
+                    MoreDestination.EventDetail.route
                 )
                 bottomDestinations.forEach { destination ->
                     val isMoreTab = destination == MainDestination.More
@@ -260,6 +270,12 @@ fun FelicityWatchNavHost(
                             )
                         } else null,
                         MoreMenuItem(
+                            label = "Eventos del sistema",
+                            subtitle = "Qué pasó en cada corte o alarma, explicado paso a paso",
+                            icon = Icons.Default.ReportProblem,
+                            onClick = { navController.navigate(MoreDestination.Events.route) { launchSingleTop = true } }
+                        ),
+                        MoreMenuItem(
                             label = "Historial de alertas",
                             subtitle = "Eventos disparados y notificaciones push recibidas",
                             icon = Icons.Default.DisplaySettings,
@@ -293,6 +309,18 @@ fun FelicityWatchNavHost(
                 )
             }
             composable(MoreDestination.Alerts.route) { AlertsHostScreen() }
+            composable(MoreDestination.Events.route) {
+                EventsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenEvent = { id -> navController.navigate(MoreDestination.EventDetail.buildRoute(id)) { launchSingleTop = true } }
+                )
+            }
+            composable(
+                route = MoreDestination.EventDetail.route,
+                arguments = listOf(androidx.navigation.navArgument(EventDetailViewModel.ARG_EVENT_ID) { type = androidx.navigation.NavType.StringType })
+            ) {
+                EventDetailScreen(onBack = { navController.popBackStack() })
+            }
             composable(MoreDestination.Calculator.route) { BatteryAutonomyCalculatorScreen() }
             composable(MoreDestination.Appliances.route) { AppliancesScreen() }
             composable(MoreDestination.Billing.route) { BillingScreen() }

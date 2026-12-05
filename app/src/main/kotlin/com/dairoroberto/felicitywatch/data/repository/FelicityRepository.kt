@@ -167,6 +167,18 @@ class FelicityRepository @Inject constructor(
         }
     }
 
+    /** Seriales de inversor y batería de la cuenta (cualquiera puede ser null
+     * si la cuenta no lo tiene), para la vista de Eventos. */
+    suspend fun resolveSerials(): Pair<String?, String?> {
+        val username = credentialsStore.fsolarUsername
+        val password = credentialsStore.fsolarPassword
+        if (username.isNullOrBlank() || password.isNullOrBlank()) {
+            throw FelicityCredentialsMissingException()
+        }
+        ensureDevicesResolved(username, password)
+        return inverterSerial to batterySerial
+    }
+
     fun resetDeviceCache() {
         inverterSerial = null
         batterySerial = null
